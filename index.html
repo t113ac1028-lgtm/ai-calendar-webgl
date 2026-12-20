@@ -26,6 +26,10 @@
     #fatal { position:absolute; inset:15% 10%; background:#fff; border:2px solid #111; border-radius:12px; padding:24px; z-index:3; overflow:auto; }
     #fatal pre { white-space:pre-wrap; font:14px system-ui; }
     #portrait { display:none; }
+    @media (max-width:1199px) {
+      main { overflow:auto; overscroll-behavior:contain; }
+      canvas { width:1280px; height:720px; touch-action:pan-x pan-y; }
+    }
     @media (max-width:650px) { header { gap:6px; } header strong { display:none; } button { padding:6px 9px; } #status { font-size:11px; } }
     @media (orientation:portrait) and (max-width:650px) { #portrait { display:block; font-size:12px; text-align:center; padding:3px; background:#f4ffe0; } }
   </style>
@@ -37,7 +41,7 @@
     <button id="sync" type="button" disabled>同步 API 行程</button>
     <button id="fullscreen" type="button" disabled>全螢幕</button>
   </header>
-  <aside id="portrait">手機建議橫向操作，或使用全螢幕。</aside>
+  <aside id="portrait">手機建議橫向操作；可左右及上下捲動完整行事曆。</aside>
   <main>
     <canvas id="unity-canvas" tabindex="0" aria-label="互動行事曆"></canvas>
     <section id="loading" aria-live="polite"><strong>載入行事曆</strong><progress id="progress" max="1" value="0"></progress><span id="percent">0%</span></section>
