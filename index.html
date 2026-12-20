@@ -49,6 +49,7 @@
   </main>
   <script>
     const statusText=document.querySelector('#status');
+    window.calendarSyncStatus=message=>{statusText.textContent=message;};
     const errors=[];
     window.calendarRuntimeErrors=errors;
     function fail(message){
@@ -62,12 +63,12 @@
     addEventListener('unhandledrejection',e=>fail(e.reason?.message||e.reason));
     const canvas=document.querySelector('#unity-canvas');
     const loader=document.createElement('script');
-    loader.src='./Build/1a4f06cb2c51e0bb8e5fdae298530681.loader.js';
+    loader.src='./Build/c97bf927197e5486c02cbff9409020c4.loader.js';
     loader.onerror=()=>fail('無法下載 Unity 載入程式。');
     loader.onload=()=>createUnityInstance(canvas,{
-      dataUrl:'./Build/a3907483eb280887f3624a6160800b0d.data.unityweb',
-      frameworkUrl:'./Build/12b49036f5d0d07b90fd53abc0ced251.framework.js.unityweb',
-      codeUrl:'./Build/21e84132dd97e4afe31011f43a0c9938.wasm.unityweb',
+      dataUrl:'./Build/63d91e595b19dc12d6e4bac488adf4e6.data.unityweb',
+      frameworkUrl:'./Build/010c24115ce28f4573d1021e47d32cb2.framework.js.unityweb',
+      codeUrl:'./Build/3b3baed2bf5c817a38112f53b114dcd0.wasm.unityweb',
       streamingAssetsUrl:'./StreamingAssets',
       companyName:'DefaultCompany',
       productName:'My project (3)',
