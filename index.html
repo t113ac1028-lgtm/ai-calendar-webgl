@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Daily Routine Unity 行事曆互動測試網站：月份與年度回顧、手動行程及 AI 事件通知。">
+  <title>Daily Routine 行事曆</title>
+  <style>
+    * { box-sizing: border-box; }
+    html,body { margin:0; width:100%; height:100%; background:#fff; color:#111; font:16px system-ui,-apple-system,"Microsoft JhengHei",sans-serif; }
+    body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+    header { display:flex; align-items:center; gap:12px; min-height:46px; padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left)); border-bottom:1px solid #e6e8ec; }
+    header strong { font-size:14px; white-space:nowrap; }
+    #status { flex:1; font-size:12px; color:#64748b; }
+    button { font-size:14px; font-weight:600; font-family:inherit; color:#111; padding:7px 13px; background:#fff; border:1px solid #111; border-radius:99px; cursor:pointer; white-space:nowrap; }
+    button:disabled { cursor:wait; opacity:.45; }
+    #sync { background:#d2f832; }
+    main { position:relative; flex:1; min-height:0; width:100%; }
+    canvas { display:block; width:100%; height:100%; background:#fff; outline:none; touch-action:none; }
+    #loading { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; background:#fff; z-index:2; }
+    #loading[hidden],#fatal[hidden] { display:none; }
+    #loading strong { font-size:24px; }
+    progress { width:min(330px,75vw); height:12px; accent-color:#28f514; }
+    #fatal { position:absolute; inset:15% 10%; background:#fff; border:2px solid #111; border-radius:12px; padding:24px; z-index:3; overflow:auto; }
+    #fatal pre { white-space:pre-wrap; font:14px system-ui; }
+    #portrait { display:none; }
+    @media (max-width:650px) { header { gap:6px; } header strong { display:none; } button { padding:6px 9px; } #status { font-size:11px; } }
+    @media (orientation:portrait) and (max-width:650px) { #portrait { display:block; font-size:12px; text-align:center; padding:3px; background:#f4ffe0; } }
+  </style>
+</head>
+<body data-source-version="494a50c">
+  <header>
+    <strong>行事曆測試網站</strong>
+    <span id="status" role="status">正在載入 Unity 行事曆…</span>
+    <button id="sync" type="button" disabled>同步 API 行程</button>
+    <button id="fullscreen" type="button" disabled>全螢幕</button>
+  </header>
+  <aside id="portrait">手機建議橫向操作，或使用全螢幕。</aside>
+  <main>
+    <canvas id="unity-canvas" tabindex="0" aria-label="互動行事曆"></canvas>
+    <section id="loading" aria-live="polite"><strong>載入行事曆</strong><progress id="progress" max="1" value="0"></progress><span id="percent">0%</span></section>
+    <section id="fatal" role="alert" hidden><h2>無法載入行事曆</h2><pre id="error-text"></pre><button type="button" onclick="location.reload()">重新載入</button></section>
+  </main>
+  <script>
+    const statusText=document.querySelector('#status');
+    const errors=[];
+    window.calendarRuntimeErrors=errors;
+    function fail(message){
+      errors.push(String(message));
+      document.querySelector('#error-text').textContent=String(message);
+      document.querySelector('#fatal').hidden=false;
+      statusText.textContent='載入失敗，請確認網路或重新整理。';
+      document.documentElement.dataset.unityStatus='error';
+    }
+    addEventListener('error',e=>{if(e.error)fail(e.message);});
+    addEventListener('unhandledrejection',e=>fail(e.reason?.message||e.reason));
+    const canvas=document.querySelector('#unity-canvas');
+    const loader=document.createElement('script');
+    loader.src='./Build/1a4f06cb2c51e0bb8e5fdae298530681.loader.js';
+    loader.onerror=()=>fail('無法下載 Unity 載入程式。');
+    loader.onload=()=>createUnityInstance(canvas,{
+      dataUrl:'./Build/562f333b811cd0b8a0bf8791ac475285.data.unityweb',
+      frameworkUrl:'./Build/12b49036f5d0d07b90fd53abc0ced251.framework.js.unityweb',
+      codeUrl:'./Build/21e84132dd97e4afe31011f43a0c9938.wasm.unityweb',
+      streamingAssetsUrl:'./StreamingAssets',
+      companyName:'DefaultCompany',
+      productName:'My project (3)',
+      productVersion:'494a50c',
+      autoSyncPersistentDataPath:true,
+      matchWebGLToCanvasSize:true,
+      devicePixelRatio:Math.min(devicePixelRatio||1,2),
+      showBanner:(message,type)=>{if(type==='error')fail(message);}
+    },progress=>{
+      document.querySelector('#progress').value=progress;
+      document.querySelector('#percent').textContent=Math.round(progress*100)+'%';
+    }).then(instance=>{
+      window.calendarUnity=instance;
+      document.querySelector('#loading').hidden=true;
+      document.documentElement.dataset.unityStatus='ready';
+      statusText.textContent='行程保存在此瀏覽器，不會修改其他人的資料。';
+      document.querySelector('#sync').disabled=false;
+      document.querySelector('#fullscreen').disabled=false;
+      document.querySelector('#sync').onclick=()=>{
+        instance.SendMessage('Calendar Systems','RefreshEvents');
+        statusText.textContent='已送出同步要求，收到事件後會顯示通知。';
+        canvas.focus();
+      };
+      document.querySelector('#fullscreen').onclick=()=>instance.SetFullscreen(1);
+      canvas.focus();
+    }).catch(error=>fail(error.message||error));
+    document.body.append(loader);
+  </script>
+</body>
+</html>
+
