@@ -17,8 +17,9 @@
     button { font-size:14px; font-weight:600; font-family:inherit; color:#111; padding:7px 13px; background:#fff; border:1px solid #111; border-radius:99px; cursor:pointer; white-space:nowrap; }
     button:disabled { cursor:wait; opacity:.45; }
     #sync { background:#d2f832; }
-    main { position:relative; flex:1; min-height:0; width:100%; }
-    canvas { display:block; width:100%; height:100%; background:#fff; outline:none; touch-action:none; }
+    main { position:relative; flex:1; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; }
+    canvas { display:block; flex:none; background:#fff; outline:none; touch-action:none; }
+    main:fullscreen { width:100vw; height:100vh; }
     #loading { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; background:#fff; z-index:2; }
     #loading[hidden],#fatal[hidden] { display:none; }
     #loading strong { font-size:24px; }
@@ -26,15 +27,11 @@
     #fatal { position:absolute; inset:15% 10%; background:#fff; border:2px solid #111; border-radius:12px; padding:24px; z-index:3; overflow:auto; }
     #fatal pre { white-space:pre-wrap; font:14px system-ui; }
     #portrait { display:none; }
-    @media (max-width:1199px) {
-      main { overflow:auto; overscroll-behavior:contain; }
-      canvas { width:100%; height:min(100%,56.25vw); }
-    }
     @media (max-width:650px) { header { gap:6px; } header strong { display:none; } button { padding:6px 9px; } #status { font-size:11px; } }
     @media (orientation:portrait) and (max-width:650px) { #portrait { display:block; font-size:12px; text-align:center; padding:3px; background:#f4ffe0; } }
   </style>
 </head>
-<body data-source-version="494a50c">
+<body data-source-version="158964d">
   <header>
     <strong>行事曆測試網站</strong>
     <span id="status" role="status">正在載入 Unity 行事曆…</span>
@@ -43,7 +40,7 @@
   </header>
   <aside id="portrait">手機建議橫向操作，或使用全螢幕。</aside>
   <main>
-    <canvas id="unity-canvas" tabindex="0" aria-label="互動行事曆"></canvas>
+    <canvas id="unity-canvas" width="1920" height="1080" tabindex="0" aria-label="互動行事曆"></canvas>
     <section id="loading" aria-live="polite"><strong>載入行事曆</strong><progress id="progress" max="1" value="0"></progress><span id="percent">0%</span></section>
     <section id="fatal" role="alert" hidden><h2>無法載入行事曆</h2><pre id="error-text"></pre><button type="button" onclick="location.reload()">重新載入</button></section>
   </main>
@@ -62,19 +59,29 @@
     addEventListener('error',e=>{if(e.error)fail(e.message);});
     addEventListener('unhandledrejection',e=>fail(e.reason?.message||e.reason));
     const canvas=document.querySelector('#unity-canvas');
+    const stage=document.querySelector('main');
+    function fitCanvas(){
+      const bounds=stage.getBoundingClientRect();
+      const width=Math.min(bounds.width,bounds.height*16/9);
+      canvas.style.width=width+'px';
+      canvas.style.height=(width*9/16)+'px';
+    }
+    new ResizeObserver(fitCanvas).observe(stage);
+    addEventListener('fullscreenchange',fitCanvas);
+    fitCanvas();
     const loader=document.createElement('script');
-    loader.src='./Build/c97bf927197e5486c02cbff9409020c4.loader.js';
+    loader.src='./Build/a0bde1c270abf8fc7f1946fb7eabf587.loader.js';
     loader.onerror=()=>fail('無法下載 Unity 載入程式。');
     loader.onload=()=>createUnityInstance(canvas,{
-      dataUrl:'./Build/63d91e595b19dc12d6e4bac488adf4e6.data.unityweb',
+      dataUrl:'./Build/11c4499e0c221e1fce558687deae3490.data.unityweb',
       frameworkUrl:'./Build/010c24115ce28f4573d1021e47d32cb2.framework.js.unityweb',
-      codeUrl:'./Build/3b3baed2bf5c817a38112f53b114dcd0.wasm.unityweb',
+      codeUrl:'./Build/ffb52566b51ee07a02e07d68b458b5d6.wasm.unityweb',
       streamingAssetsUrl:'./StreamingAssets',
       companyName:'DefaultCompany',
       productName:'My project (3)',
-      productVersion:'494a50c',
+      productVersion:'158964d',
       autoSyncPersistentDataPath:true,
-      matchWebGLToCanvasSize:true,
+      matchWebGLToCanvasSize:false,
       devicePixelRatio:Math.min(devicePixelRatio||1,2),
       showBanner:(message,type)=>{if(type==='error')fail(message);}
     },progress=>{
@@ -92,7 +99,15 @@
         statusText.textContent='已送出同步要求，收到事件後會顯示通知。';
         canvas.focus();
       };
-      document.querySelector('#fullscreen').onclick=()=>instance.SetFullscreen(1);
+      document.querySelector('#fullscreen').onclick=async()=>{
+        try {
+          if(document.fullscreenElement)await document.exitFullscreen();
+          else if(stage.requestFullscreen)await stage.requestFullscreen();
+          else statusText.textContent='此瀏覽器不支援全螢幕，畫面仍維持 16:9。';
+          fitCanvas();
+        } catch {statusText.textContent='無法進入全螢幕，畫面仍維持 16:9。';}
+        canvas.focus();
+      };
       canvas.focus();
     }).catch(error=>fail(error.message||error));
     document.body.append(loader);
