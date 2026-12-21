@@ -2,7 +2,7 @@
 
 Public browser build of the private Unity calendar project. This repository contains compiled website files only.
 
-Source: Unity project codex/merge-api-integration commit 158964d (includes teammate yuxuan updates). Unity 6000.3.13f1.
+Source: Unity project codex/merge-api-integration commit 5abc121 (includes teammate yuxuan updates). Unity 6000.3.13f1.
 
 - Month navigation, year selection, annual puzzle review, search, event editing and undo run in the browser.
 - Use the top Sync API button to request live team events. Suggestions require Join before becoming local events.
